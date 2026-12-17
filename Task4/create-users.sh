@@ -14,19 +14,22 @@ if [[ -z "$cluster" ]]; then
   exit 1
 fi
 
+# name:group:namespace. Пустой namespace — кластерная роль, контекст без --namespace.
 users=(
-  "petr-manager:viewers"
-  "ivan-sales:sales-devs"
-  "maria-housing:housing-devs"
-  "sergey-finance:finance-devs"
-  "daria-data:data-devs"
-  "olga-devops:devops"
-  "anna-security:security"
+  "petr-manager:viewers:"
+  "ivan-sales:sales-devs:sales"
+  "maria-housing:housing-devs:housing"
+  "sergey-finance:finance-devs:finance"
+  "daria-data:data-devs:data"
+  "olga-sales:sales-devops:sales"
+  "olga-housing:housing-devops:housing"
+  "olga-finance:finance-devops:finance"
+  "olga-data:data-devops:data"
+  "anna-security:security:"
 )
 
 for entry in "${users[@]}"; do
-  name="${entry%%:*}"
-  group="${entry##*:}"
+  IFS=: read -r name group namespace <<< "$entry"
   key="$outdir/$name.key"
   csr_file="$outdir/$name.csr"
   crt="$outdir/$name.crt"
@@ -69,6 +72,10 @@ EOF
     --client-certificate="$crt" \
     --client-key="$key" \
     --embed-certs=true >/dev/null
-  kubectl config set-context "$name" --cluster="$cluster" --user="$name" >/dev/null
-  echo "$name ($group)"
+  if [[ -n "$namespace" ]]; then
+    kubectl config set-context "$name" --cluster="$cluster" --user="$name" --namespace="$namespace" >/dev/null
+  else
+    kubectl config set-context "$name" --cluster="$cluster" --user="$name" >/dev/null
+  fi
+  echo "$name ($group${namespace:+, ns=$namespace})"
 done

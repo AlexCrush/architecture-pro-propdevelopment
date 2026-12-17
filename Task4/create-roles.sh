@@ -44,16 +44,13 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
-  name: cluster-operator
+  name: namespace-operator
 rules:
   - apiGroups: [""]
-    resources: ["namespaces"]
+    resources: ["resourcequotas", "limitranges", "secrets"]
     verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
   - apiGroups: [""]
-    resources: ["resourcequotas", "limitranges"]
-    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
-  - apiGroups: [""]
-    resources: ["pods", "pods/log", "services", "configmaps", "nodes", "events"]
+    resources: ["pods", "pods/log", "services", "configmaps", "events"]
     verbs: ["get", "list", "watch"]
   - apiGroups: ["apps", "batch"]
     resources: ["deployments", "replicasets", "statefulsets", "daemonsets", "jobs", "cronjobs"]

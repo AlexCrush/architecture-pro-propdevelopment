@@ -90,19 +90,71 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
 ---
 apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
+kind: RoleBinding
 metadata:
-  name: devops
+  name: sales-devops
+  namespace: sales
 subjects:
   - kind: User
-    name: olga-devops
+    name: olga-sales
     apiGroup: rbac.authorization.k8s.io
   - kind: Group
-    name: devops
+    name: sales-devops
     apiGroup: rbac.authorization.k8s.io
 roleRef:
   kind: ClusterRole
-  name: cluster-operator
+  name: namespace-operator
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: housing-devops
+  namespace: housing
+subjects:
+  - kind: User
+    name: olga-housing
+    apiGroup: rbac.authorization.k8s.io
+  - kind: Group
+    name: housing-devops
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: ClusterRole
+  name: namespace-operator
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: finance-devops
+  namespace: finance
+subjects:
+  - kind: User
+    name: olga-finance
+    apiGroup: rbac.authorization.k8s.io
+  - kind: Group
+    name: finance-devops
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: ClusterRole
+  name: namespace-operator
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: data-devops
+  namespace: data
+subjects:
+  - kind: User
+    name: olga-data
+    apiGroup: rbac.authorization.k8s.io
+  - kind: Group
+    name: data-devops
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: ClusterRole
+  name: namespace-operator
   apiGroup: rbac.authorization.k8s.io
 ---
 apiVersion: rbac.authorization.k8s.io/v1
