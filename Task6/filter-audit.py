@@ -66,6 +66,14 @@ def slim(event):
     }
     if ref.get("resource") == "pods" and event.get("verb") == "create" and not ref.get("subresource"):
         item["privileged"] = privileged(event)
+    if ref.get("subresource") == "exec" and item["code"] == 101:
+        item["commandCompleted"] = False
+        item["note"] = (
+            "Код 101 и decision=allow разрешают только открыть поток exec. "
+            "Это не выполнение команды в контейнере. "
+            "Обрыв потока на kubelet в audit.log отдельной записью не появляется: "
+            "kubectl получает Forbidden для kube-apiserver-kubelet-client на nodes/proxy уже после 101."
+        )
     return item
 
 

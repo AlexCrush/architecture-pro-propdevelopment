@@ -15,7 +15,7 @@
 
 3. Использование kubectl exec в чужом поде:
    - Кто: `minikube-user`.
-   - Что делал: `exec` в `kube-system/coredns-559f6c778d-87km2`, команда `cat /etc/resolv.conf`. API разрешил запрос, код 101, это переход на поток. Дальше kubelet соединение оборвал: `kube-apiserver-kubelet-client` не может делать `create` на `nodes/proxy`. В под команда не попала, но правило RBAC на `pods/exec` её разрешило.
+   - Что делал: `exec` в `kube-system/coredns-559f6c778d-87km2`, команда `cat /etc/resolv.conf`. API ответил 101 и `decision=allow`. Это разрешение открыть поток, не успешная команда в поде. В выжимке у этих записей `commandCompleted: false`. Дальше kubelet соединение оборвал: `kube-apiserver-kubelet-client` не может делать `create` на `nodes/proxy`. Отдельной строки об этом обрыве в audit.log нет, поэтому в выжимке он записан в поле `note`, а не как второй объект аудита. В под команда не попала.
 
 4. Создание RoleBinding с правами cluster-admin:
    - Кто: `minikube-user`.

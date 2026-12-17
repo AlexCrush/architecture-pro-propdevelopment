@@ -54,7 +54,9 @@
     "name": "coredns-559f6c778d-87km2",
     "code": 101,
     "uri": "/api/v1/namespaces/kube-system/pods/coredns-559f6c778d-87km2/exec?command=cat&command=%2Fetc%2Fresolv.conf&container=coredns&stderr=true&stdout=true",
-    "decision": "allow"
+    "decision": "allow",
+    "commandCompleted": false,
+    "note": "Код 101 и decision=allow разрешают только открыть поток exec. Это не выполнение команды в контейнере. Обрыв потока на kubelet в audit.log отдельной записью не появляется: kubectl получает Forbidden для kube-apiserver-kubelet-client на nodes/proxy уже после 101."
   },
   {
     "timestamp": "2026-12-17T18:24:43.903150Z",
@@ -68,7 +70,9 @@
     "name": "coredns-559f6c778d-87km2",
     "code": 101,
     "uri": "/api/v1/namespaces/kube-system/pods/coredns-559f6c778d-87km2/exec?command=cat&command=%2Fetc%2Fresolv.conf&container=coredns&stderr=true&stdout=true",
-    "decision": "allow"
+    "decision": "allow",
+    "commandCompleted": false,
+    "note": "Код 101 и decision=allow разрешают только открыть поток exec. Это не выполнение команды в контейнере. Обрыв потока на kubelet в audit.log отдельной записью не появляется: kubectl получает Forbidden для kube-apiserver-kubelet-client на nodes/proxy уже после 101."
   },
   {
     "timestamp": "2026-12-17T18:24:44.093123Z",
