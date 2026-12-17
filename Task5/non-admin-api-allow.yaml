@@ -9,6 +9,10 @@
 # Разрешены только пары front-end <-> back-end-api и admin-front-end <-> admin-back-end-api.
 # Плюс исходящий DNS, иначе wget по имени сервиса не резолвится.
 #
+# На стандартном Minikube с CNI kindnet объект NetworkPolicy принимается API и не применяется,
+# изоляции не будет. Нужен CNI, который исполняет политики:
+#   minikube start --cni=calico
+#
 # Проверка из пода с нужной меткой, не из случайного test-pod и не на хост apiserver:
 #   kubectl run check-front --rm -i -t --image=alpine --labels role=front-end -- sh
 #   wget -qO- --timeout=2 http://back-end-api-app        # есть ответ
