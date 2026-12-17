@@ -31,6 +31,23 @@ if [[ "$ready" -ne 1 ]]; then
 fi
 kubectl apply -f "$root/gatekeeper/constraints/"
 
+# Тот же зазор, что в validate-security.sh: dry-run до enforced: true
+# ещё не видит новое ограничение.
+for _ in $(seq 1 30); do
+  controllers=$(kubectl get k8srequirerunasnonroot require-run-as-non-root \
+    -o jsonpath='{range .status.byPod[*]}{.id}{" "}{.enforced}{"\n"}{end}' 2>/dev/null \
+    | grep controller-manager || true)
+  if [[ -n "$controllers" ]] && ! grep -qv ' true$' <<<"$controllers"; then
+    echo "OK require-run-as-non-root enforced"
+    break
+  fi
+  sleep 2
+done
+if [[ -z "${controllers:-}" ]] || grep -qv ' true$' <<<"$controllers"; then
+  echo "FAIL require-run-as-non-root is not enforced"
+  exit 1
+fi
+
 for file in "$root"/insecure-manifests/*.yaml; do
   if kubectl apply --dry-run=server -f "$file" >/tmp/psa-check.out 2>&1; then
     echo "FAIL accepted: $file"

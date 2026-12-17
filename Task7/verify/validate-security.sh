@@ -35,6 +35,23 @@ if [[ "${ready:-0}" -ne 1 ]]; then
 fi
 kubectl apply -f "$root/gatekeeper/constraints/"
 
+# Webhook подхватывает constraint не в момент apply. Пока enforced не true,
+# под с записываемым корнем проходит, и это ложный провал Gatekeeper.
+for _ in $(seq 1 30); do
+  controllers=$(kubectl get k8srequirerunasnonroot require-run-as-non-root \
+    -o jsonpath='{range .status.byPod[*]}{.id}{" "}{.enforced}{"\n"}{end}' 2>/dev/null \
+    | grep controller-manager || true)
+  if [[ -n "$controllers" ]] && ! grep -qv ' true$' <<<"$controllers"; then
+    echo "OK require-run-as-non-root enforced"
+    break
+  fi
+  sleep 2
+done
+if [[ -z "${controllers:-}" ]] || grep -qv ' true$' <<<"$controllers"; then
+  echo "FAIL require-run-as-non-root is not enforced"
+  exit 1
+fi
+
 for kind_name in \
   "k8sdisallowprivileged/disallow-privileged" \
   "k8sdisallowhostpath/disallow-hostpath" \
