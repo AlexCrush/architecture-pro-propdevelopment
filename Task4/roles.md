@@ -1,21 +1,24 @@
 # Роли доступа к кластеру Kubernetes
 
-Роли собраны по первым трём заданиям. Персональные данные клиентов и собственников, финансовый учёт и команды замка квартиры нельзя отдавать всем, кто просто деплоит сервис. Четыре домена компании (продажи, ЖКУ, финансы, дата) живут в своих неймспейсах: и разработчик, и DevOps домена привязаны только к своему. Иначе DevOps продаж удалит неймспейс финансов и перепишет там сетевые политики.
+Роли собраны по первым трём заданиям. Персональные данные клиентов и собственников, финансовый учёт и команды замка квартиры нельзя отдавать всем, кто просто деплоит сервис. Четыре домена компании (продажи, ЖКУ, финансы, дата) живут в своих неймспейсах: разработчик, DevOps и хранитель секретов привязаны только к своему.
 
-Секрет партнёра из задания 3 кому-то нужно положить в кластер. Это делает DevOps домена ЖКУ: роль `namespace-operator` в неймспейсе `housing` создаёт и меняет Secret. Разработчик до секретов не допускается. Специалист по ИБ секреты и RBAC только читает. `cluster-admin` не выдаётся никому.
+Настройка инфраструктуры и доступ к секретам разделены. DevOps домена меняет NetworkPolicy, Ingress, квоты и LimitRange и секреты не читает. Секрет партнёра из задания 3 кладёт хранитель секретов домена ЖКУ. Разработчик до секретов не допускается. Специалист по ИБ секреты и RBAC только читает. `cluster-admin` не выдаётся никому.
 
-Неймспейсы создаёт `create-roles.sh` от администратора, который запускает скрипты. Дневная роль DevOps право удалять неймспейсы не получает.
+Неймспейсы создаёт `create-roles.sh` от администратора, который запускает скрипты. Дневные роли право удалять неймспейсы не получают.
 
 Роль `domain-developer` не включает `get` на secrets. Это не закрывает обход через под, который монтирует секрет по имени: такой запрет делается admission-политикой, она в это задание не входит.
 
 У доменных пользователей контекст kubectl сразу смотрит в свой неймспейс. Без `--namespace` команда `kubectl get pods` пошла бы в `default`, где у них нет RoleBinding, и получила бы отказ.
 
+Права в таблице совпадают с ClusterRole в `create-roles.sh`.
+
 | Роль | Права роли | Группы пользователей |
 | --- | --- | --- |
-| view-only | get, list, watch на поды, логи подов, сервисы, configmap, serviceaccounts, events, persistentvolumeclaims, deployments и прочие workload, неймспейсы, nodes, network policy и ingress. Без secrets и без любых изменяющих глаголов. | viewers — операционные менеджеры и аналитики. Им нужно видеть состояние продуктов, а не настраивать кластер. |
-| domain-developer | В одном неймспейсе домена: create, update, patch, delete, get, list, watch на поды, deployments, services, configmaps, jobs, persistentvolumeclaims, чтение логов подов. Без secrets, без Role и RoleBinding, без NetworkPolicy. | sales-devs, housing-devs, finance-devs, data-devs — разработчики функциональных команд четырёх доменов. Каждый связан со своим неймспейсом: sales, housing, finance, data. |
-| namespace-operator | В одном неймспейсе домена: create, update, patch, delete, get, list, watch на NetworkPolicy, Ingress, ResourceQuota, LimitRange и secrets. Чтение подов, сервисов, configmap, events и workload. Без удаления неймспейсов и без записи в roles, rolebindings, clusterroles, clusterrolebindings. | sales-devops, housing-devops, finance-devops, data-devops — DevOps функциональной команды своего домена. Секрет партнёра в housing кладёт housing-devops. |
-| secret-auditor | get, list, watch на secrets и на все объекты RBAC во всём кластере. Без create, update, delete. | security — специалист по ИБ. Ему нужно видеть секреты и кто какие права получил, без права эти права и секреты менять. |
+| view-only | get, list, watch: pods, pods/log, services, configmaps, namespaces, nodes, events, persistentvolumeclaims, serviceaccounts, deployments, replicasets, statefulsets, daemonsets, jobs, cronjobs, networkpolicies, ingresses. Без secrets и без изменяющих глаголов. | viewers — операционные менеджеры и аналитики. |
+| domain-developer | В неймспейсе домена, глаголы get, list, watch, create, update, patch, delete: pods, pods/log, services, configmaps, events, persistentvolumeclaims, deployments, replicasets, statefulsets, daemonsets, jobs, cronjobs. Без secrets, без Role, RoleBinding и NetworkPolicy. | sales-devs, housing-devs, finance-devs, data-devs. Каждый в своём неймспейсе: sales, housing, finance, data. |
+| namespace-operator | В неймспейсе домена: get, list, watch, create, update, patch, delete на resourcequotas, limitranges, networkpolicies, ingresses. get, list, watch на pods, pods/log, services, configmaps, events, deployments, replicasets, statefulsets, daemonsets, jobs, cronjobs. Без secrets, без удаления неймспейсов и без записи в roles, rolebindings, clusterroles, clusterrolebindings. | sales-devops, housing-devops, finance-devops, data-devops. DevOps настраивает инфраструктуру своего домена и секреты не видит. |
+| secret-operator | В неймспейсе домена: get, list, watch, create, update, patch, delete на secrets. Других ресурсов роль не даёт. | sales-secrets, housing-secrets, finance-secrets, data-secrets. Секрет партнёра в housing кладёт хранитель housing-secrets. |
+| secret-auditor | get, list, watch: secrets, roles, rolebindings, clusterroles, clusterrolebindings, pods, serviceaccounts, events, namespaces. Без create, update, delete. | security — специалист по ИБ. |
 
 Пользователи, которых создаёт `create-users.sh`:
 
@@ -30,6 +33,10 @@
 | olga-housing | housing-devops | RoleBinding namespace-operator в housing, контекст `--namespace=housing` |
 | olga-finance | finance-devops | RoleBinding namespace-operator в finance, контекст `--namespace=finance` |
 | olga-data | data-devops | RoleBinding namespace-operator в data, контекст `--namespace=data` |
+| nina-sales | sales-secrets | RoleBinding secret-operator в sales, контекст `--namespace=sales` |
+| nina-housing | housing-secrets | RoleBinding secret-operator в housing, контекст `--namespace=housing` |
+| nina-finance | finance-secrets | RoleBinding secret-operator в finance, контекст `--namespace=finance` |
+| nina-data | data-secrets | RoleBinding secret-operator в data, контекст `--namespace=data` |
 | anna-security | security | ClusterRole secret-auditor, неймспейс в контексте не задан |
 
 Порядок на пустом Minikube: `create-users.sh`, затем `create-roles.sh`, затем `bind-users.sh`.

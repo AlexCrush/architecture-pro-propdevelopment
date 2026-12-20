@@ -25,6 +25,10 @@ users=(
   "olga-housing:housing-devops:housing"
   "olga-finance:finance-devops:finance"
   "olga-data:data-devops:data"
+  "nina-sales:sales-secrets:sales"
+  "nina-housing:housing-secrets:housing"
+  "nina-finance:finance-secrets:finance"
+  "nina-data:data-secrets:data"
   "anna-security:security:"
 )
 

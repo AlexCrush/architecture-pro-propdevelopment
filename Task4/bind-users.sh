@@ -158,6 +158,74 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
 ---
 apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: sales-secrets
+  namespace: sales
+subjects:
+  - kind: User
+    name: nina-sales
+    apiGroup: rbac.authorization.k8s.io
+  - kind: Group
+    name: sales-secrets
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: ClusterRole
+  name: secret-operator
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: housing-secrets
+  namespace: housing
+subjects:
+  - kind: User
+    name: nina-housing
+    apiGroup: rbac.authorization.k8s.io
+  - kind: Group
+    name: housing-secrets
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: ClusterRole
+  name: secret-operator
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: finance-secrets
+  namespace: finance
+subjects:
+  - kind: User
+    name: nina-finance
+    apiGroup: rbac.authorization.k8s.io
+  - kind: Group
+    name: finance-secrets
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: ClusterRole
+  name: secret-operator
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: data-secrets
+  namespace: data
+subjects:
+  - kind: User
+    name: nina-data
+    apiGroup: rbac.authorization.k8s.io
+  - kind: Group
+    name: data-secrets
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: ClusterRole
+  name: secret-operator
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
   name: security
