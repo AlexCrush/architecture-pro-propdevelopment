@@ -8,13 +8,31 @@ set -uo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 fail=0
 
+cluster_down() {
+  grep -Eqi 'Unable to connect to the server|connection refused|i/o timeout|no such host|TLS handshake timeout|dial tcp' "$1"
+}
+
+if ! kubectl get --raw=/readyz >/tmp/cluster.out 2>&1; then
+  echo "FAIL cluster is unavailable"
+  cat /tmp/cluster.out
+  exit 1
+fi
+
 if ! kubectl get crd constrainttemplates.templates.gatekeeper.sh >/dev/null 2>&1; then
   echo "FAIL Gatekeeper CRD is not installed"
   exit 1
 fi
 
-kubectl apply -f "$root/01-create-namespace.yaml"
-kubectl apply -f "$root/gatekeeper/constraint-templates/"
+if ! kubectl apply -f "$root/01-create-namespace.yaml" >/tmp/cluster.out 2>&1; then
+  echo "FAIL cannot apply namespace"
+  cat /tmp/cluster.out
+  exit 1
+fi
+if ! kubectl apply -f "$root/gatekeeper/constraint-templates/" >/tmp/cluster.out 2>&1; then
+  echo "FAIL cannot apply constraint templates"
+  cat /tmp/cluster.out
+  exit 1
+fi
 
 for _ in $(seq 1 20); do
   ready=1
@@ -52,14 +70,26 @@ for file in "$root"/insecure-manifests/*.yaml; do
   if kubectl apply --dry-run=server -f "$file" >/tmp/psa-check.out 2>&1; then
     echo "FAIL accepted: $file"
     fail=1
-  else
+  elif cluster_down /tmp/psa-check.out; then
+    echo "FAIL cluster unavailable, this is not a rejection: $file"
+    cat /tmp/psa-check.out
+    fail=1
+  elif grep -Eqi 'forbidden|denied|violates' /tmp/psa-check.out; then
     echo "OK rejected: $(basename "$file")"
+  else
+    echo "FAIL unexpected error, this is not a rejection: $file"
+    cat /tmp/psa-check.out
+    fail=1
   fi
 done
 
 for file in "$root"/secure-manifests/*.yaml; do
   if kubectl apply --dry-run=server -f "$file" >/tmp/psa-check.out 2>&1; then
     echo "OK accepted: $(basename "$file")"
+  elif cluster_down /tmp/psa-check.out; then
+    echo "FAIL cluster unavailable: $file"
+    cat /tmp/psa-check.out
+    fail=1
   else
     echo "FAIL rejected: $file"
     cat /tmp/psa-check.out

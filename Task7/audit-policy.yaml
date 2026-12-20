@@ -5,7 +5,7 @@ rules:
     verbs: ["create", "delete", "update", "patch", "get", "list"]
     resources:
       - group: ""
-        resources: ["pods", "secrets", "configmaps", "serviceaccounts"]
+        resources: ["pods", "configmaps", "serviceaccounts"]
       - group: "rbac.authorization.k8s.io"
         resources: ["roles", "rolebindings"]
   - level: Metadata

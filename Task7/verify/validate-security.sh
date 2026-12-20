@@ -6,6 +6,12 @@ set -uo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 fail=0
 
+if ! kubectl get --raw=/readyz >/tmp/cluster.out 2>&1; then
+  echo "FAIL cluster is unavailable"
+  cat /tmp/cluster.out
+  exit 1
+fi
+
 enforce=$(kubectl get ns audit-zone -o jsonpath='{.metadata.labels.pod-security\.kubernetes\.io/enforce}' 2>/dev/null || true)
 if [[ "$enforce" == "restricted" ]]; then
   echo "OK PodSecurity enforce=restricted"
@@ -91,6 +97,10 @@ spec:
 EOF
 then
   echo "FAIL Gatekeeper accepted a pod with a writable root filesystem"
+  fail=1
+elif grep -Eqi 'Unable to connect to the server|connection refused|i/o timeout|no such host|TLS handshake timeout|dial tcp' /tmp/gk-check.out; then
+  echo "FAIL cluster unavailable, this is not a Gatekeeper rejection"
+  cat /tmp/gk-check.out
   fail=1
 elif grep -q 'validation.gatekeeper.sh' /tmp/gk-check.out; then
   echo "OK Gatekeeper rejected writable root filesystem"
